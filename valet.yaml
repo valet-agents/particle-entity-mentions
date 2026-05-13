@@ -1,0 +1,72 @@
+name: particle-entity-mentions
+display_name: Particle Entity Mentions
+description: >-
+  A daily roll-up of every podcast that mentioned a company or
+  person you care about — ad reads stripped, the 30 seconds around
+  each mention quoted in-thread, deep link to the episode included.
+  Defaults to tracking Anthropic; swap the entity in one line.
+category: research
+
+example:
+  prompt: "Who mentioned Anthropic overnight?"
+
+story:
+  hero: "Every podcast that mentioned your company, in one morning roll-up."
+  subheadline: >-
+    Each morning the agent runs get_entity_mentions for an entity
+    you choose, drops the ad reads on the floor, and posts the
+    shows, hosts, and the 30 seconds around each mention to Slack.
+  steps:
+    - role: trigger
+      title: "Every morning at 8:00."
+      body: >-
+        A daily cron fires once. The agent picks up every episode
+        published since the last run.
+    - role: action
+      title: "Pulls mentions. Skips the ads."
+      body: >-
+        Resolves the entity on Particle, scans new episodes, and
+        drops mentions that fall inside tagged ad reads.
+      catalog: particle-mcp
+    - role: outcome
+      title: "A tight roll-up in Slack, sourced and timestamped."
+      body: >-
+        One message per channel: show, host, the line around each
+        mention, a Particle deep link, and the ad-filter count.
+      catalog: slack
+
+connectors:
+  - catalog: particle-mcp
+    description: >-
+      Particle indexes the world's podcasts with diarized
+      transcripts and tagged ad spots. The agent uses that to find
+      real mentions of the watched entity, skip the sponsor reads,
+      and grab the dialogue around each mention with a deep link
+      back to the episode. OAuth — no API token to manage.
+    ui:
+      headline: "Connect Particle for podcast intelligence."
+      blurb: >-
+        One-click OAuth. Particle indexes the world's podcasts with
+        diarized transcripts and tagged ad spots — the agent uses
+        that to find real mentions and skip the sponsor reads.
+      done_note: "Particle connected"
+
+channels:
+  - catalog: slack
+    description: >-
+      The agent gets its own Slack bot. Invite it to whichever
+      brand-watch or competitive-intel channels you want the daily
+      roll-up posted in. @mention it any time to ask a one-off
+      question about who's been talking about which entity.
+    ui:
+      headline: "Give Particle Entity Mentions a Slack bot."
+      blurb: >-
+        Per-agent Slack app with its own identity. Invite it to a
+        focused channel like #brand-watch and it posts the morning
+        roll-up there.
+      done_note: "Bot ready — invite it to a channel"
+
+  - type: cron
+    cron: "0 8 * * *"
+    timezone: UTC
+    description: "Runs the daily entity-mention sweep at 08:00 in the configured timezone (adjust the cron expression in valet.yaml and the watchlist in SOUL.md's Configuration section)."
